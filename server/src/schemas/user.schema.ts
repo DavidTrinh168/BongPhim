@@ -1,0 +1,90 @@
+import { z } from 'zod';
+
+const phoneRegex = /^(\+84|0)(3|5|7|8|9)[0-9]{8}$/;
+
+const usernameRegex = /^[a-z0-9_]{3,30}$/;
+
+const registerUserBody = z.object({
+  username: z
+    .string({
+      error: (iss) =>
+        iss.input === undefined ? 'Username không được để trống' : 'Username phải là chuỗi văn bản',
+    })
+    .trim()
+    .toLowerCase()
+    .regex(usernameRegex, 'Username chỉ gồm chữ thường, số hoặc dấu gạch dưới (3-30 ký tự)'),
+
+  full_name: z
+    .string({
+      error: (iss) =>
+        iss.input === undefined ? 'Họ tên không được để trống' : 'Họ tên phải là chuỗi văn bản',
+    })
+    .trim()
+    .min(2, 'Họ tên phải có ít nhất 2 ký tự')
+    .max(100, 'Họ tên không được vượt quá 100 ký tự'),
+
+  email: z
+    .email({
+      error: (iss) =>
+        iss.input === undefined ? 'Email không được để trống' : 'Email phải là chuỗi văn bản',
+    })
+    .trim()
+    .toLowerCase(),
+
+  password: z
+    .string({
+      error: (iss) =>
+        iss.input === undefined ? 'Mật khẩu không được để trống' : 'Mật khẩu phải là chuỗi văn bản',
+    })
+    .min(8, 'Mật khẩu phải có ít nhất 8 ký tự')
+    .max(128, 'Mật khẩu không được vượt quá 128 ký tự'),
+
+  birth_date: z.coerce
+    .date({
+      error: () => 'Ngày sinh không đúng định dạng thời gian',
+    })
+    .optional(),
+
+  phone: z
+    .string()
+    .trim()
+    .regex(phoneRegex, 'Số điện thoại không hợp lệ')
+    .optional(),
+
+  avatar_url: z.url('Avatar URL không đúng định dạng link').optional(),
+
+  auth_provider: z.enum(['local', 'google', 'facebook']).optional().default('local'),
+
+  provider_id: z.string().trim().optional(),
+});
+
+const updateProfileBody = z.object({
+  full_name: z.string().trim().min(2, 'Họ tên phải có ít nhất 2 ký tự').max(100).optional(),
+  birth_date: z.coerce
+    .date({
+      error: () => 'Ngày sinh không đúng định dạng thời gian',
+    })
+    .optional(),
+  phone: z.string().trim().regex(phoneRegex, 'Số điện thoại không hợp lệ').optional(),
+  avatar_url: z.url('Avatar URL không đúng định dạng link').optional(),
+});
+
+const adminUpdateUserBody = updateProfileBody.extend({
+  role: z.enum(['user', 'admin', 'moderator']).optional(),
+  is_active: z.boolean().optional(),
+  email_verified: z.boolean().optional(),
+  sub_plan: z.enum(['free', 'basic', 'premium']).optional(),
+});
+
+// Export schemas đồng bộ với req của Express
+export const registerUserSchema = z.object({
+  body: registerUserBody.strict(),
+});
+
+export const updateProfileSchema = z.object({
+  body: updateProfileBody.strict(),
+});
+
+export const adminUpdateUserSchema = z.object({
+  body: adminUpdateUserBody.strict(),
+});
