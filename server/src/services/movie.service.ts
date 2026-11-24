@@ -45,10 +45,10 @@ export const updateMovie = async (id: string, movieData: Partial<IMovie>) => {
 };
 
 export const deleteMovieByID = async (id: string) => {
-  const deletedovie = await Movie.findByIdAndDelete(id);
+  const deletedMovie = await Movie.findByIdAndDelete(id);
 
   //xóa mọi thứ liên quan đến phim đã xóa
-  if (deletedovie) {
+  if (deletedMovie) {
     await Promise.all([
       Episode.deleteMany({ movie_id: id }),
       WatchHistory.deleteMany({ movie_id: id }),
@@ -60,5 +60,5 @@ export const deleteMovieByID = async (id: string) => {
     ]);
   }
 
-  return deletedovie;
+  return deletedMovie;
 };
