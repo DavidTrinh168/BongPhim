@@ -61,6 +61,7 @@ const baseMovieBody = z.object({
 
   // Zod .positive() đã bao hàm điều kiện duration > 0 nếu user có truyền vào
   duration: z.number().positive('Thời lượng phim phải lớn hơn 0').optional(),
+  rating: z.number().positive('Đánh giá phim phải lớn hơn 0').optional(),
 });
 
 const createMovieBody = baseMovieBody.superRefine((data, ctx) => {
@@ -83,7 +84,3 @@ export const createMovieSchema = z.object({
 export const updateMovieSchema = z.object({
   body: baseMovieBody.partial().strict(),
 });
-
-// // Xuất type DTO để dùng trong Controller
-// export type CreateMovieInput = z.infer<typeof createMovieBody>;
-// export type UpdateMovieInput = z.infer<typeof updateMovieSchema>['body'];
