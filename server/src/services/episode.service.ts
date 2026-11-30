@@ -35,7 +35,9 @@ export const findPublicEpisodeDetailBySlug = async (slug: string, seSlugPara: nu
   const series = await findSeriesBySlug(slug);
   
   const epDetail = await Episode.findOne({ movieId: series._id, episode_number: epSlugPara, season_number: seSlugPara, is_active: true }).select('-createdAt -updatedAt -video_url -__v')
-  
+  if (!epDetail) {
+    throw new ApiError(404, 'Không tìm thấy episode này');
+  }
   return epDetail;
 };
 
@@ -49,6 +51,14 @@ export const findSeriesById = async (id: string) => {
   return series;
 };
 
+export const findEpisodeById = async (id: string) => {
+  const episode = await Episode.findById(id);
+    if (!episode) {
+    throw new ApiError(404, 'Không tìm thấy tập phim');
+  }
+  return episode;
+};
+
 export const createEpisode = async (episodeData: IEpisode) => {
   await findSeriesById(episodeData.movieId.toString());
   const newEpisode = new Episode(episodeData);
@@ -60,17 +70,8 @@ export const findAllEpisodes = async (movieId: string) => {
   return episodes;
 };
 
-export const findEpisodeById = async (id: string) => {
-  const episode = await Episode.findById(id);
-  return episode;
-};
-
 export const updateEpisode = async (id: string, episodeData: Partial<IEpisode>) => {
-  const episodeExists = await Episode.exists({ _id: id });
-
-  if (!episodeExists) {
-    throw new ApiError(404, 'Không tìm thấy Episode');
-  }
+  await findEpisodeById(id);
   
   if (episodeData.movieId) {
     await findSeriesById(episodeData.movieId.toString());
@@ -81,5 +82,8 @@ export const updateEpisode = async (id: string, episodeData: Partial<IEpisode>) 
 
 export const deleteEpisodeByID = async (id: string) => {
   const deletedEpisode = await Episode.findByIdAndDelete(id);
+  if (!deletedEpisode) {
+    throw new ApiError(404, 'Không tìm thấy episode');
+  }
   return deletedEpisode;
 };

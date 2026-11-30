@@ -2,24 +2,36 @@ import Movie, { type IMovie } from '../models/Movie.js';
 import Episode from '../models/Episode.js';
 import WatchList from '../models/watchList.js';
 import WatchHistory from '../models/watchHistory.js';
-
-export const createMovie = async (movieData: IMovie) => {
-  const newMovie = new Movie(movieData);
-  const savedMovie = await newMovie.save();
-
-  return savedMovie;
+import { ApiError } from '../utils/ApiError.js';
+// ========================================================[PUBLIC]=============================================================
+export const findMovieBySlug = async (slugPara: string) => {
+  const movie = await Movie.findOne({ slug: slugPara, is_active: true }).select('-createdAt -updatedAt -__v');
+    if (!movie){
+      throw new ApiError(404, 'Không tìm thấy phim này');
+    }
+  return movie;
 };
 
-export const findAllMovies = async () => {
-  const movies = await Movie.find({});
+export const findAllPublicMovies = async () => {
+  const movies = await Movie.find({is_active: true });
   // Ví dụ Logic: Lọc, phân trang hoặc sắp xếp dữ liệu trước khi trả về
   // if (movies.length > 100) { /* logic phân trang */ }
   return movies;
 };
 
-export const findAllPublicMovies = async () => {
-  const movies = await Movie.find({is_active: true });
 
+
+
+// ===============================================================[CMS]====================================================================
+
+export const createMovie = async (movieData: IMovie) => {
+  const newMovie = new Movie(movieData);
+  const savedMovie = await newMovie.save();
+  return savedMovie;
+};
+
+export const findAllMovies = async () => {
+  const movies = await Movie.find();
   // Ví dụ Logic: Lọc, phân trang hoặc sắp xếp dữ liệu trước khi trả về
   // if (movies.length > 100) { /* logic phân trang */ }
   return movies;
@@ -27,26 +39,26 @@ export const findAllPublicMovies = async () => {
 
 export const findMovieById = async (id: string) => {
   const movie = await Movie.findById(id).populate(['genres', 'countries', 'crew']);
-  return movie;
-};
-
-// [PUBLIC] Tìm phim theo Slug cho User
-export const findMovieBySlug = async (slugPara: string) => {
-  const movie = await Movie.findOne({ slug: slugPara, is_active: true }) // - Bắt buộc phim phải đang hoạt động (is_active: true)
-    .populate(['genres', 'countries', 'crew'])
-    .select('-createdAt -updatedAt -__v'); // Ẩn các trường hệ thống không cần thiết với user
+      if (!movie){
+      throw new ApiError(404, 'Không tìm thấy phim này');
+    }
   return movie;
 };
 
 export const updateMovie = async (id: string, movieData: Partial<IMovie>) => {
 // Dùng findByIdAndUpdate và truyền { new: true } để Mongoose trả về document SAU khi đã update
   const updatedMovie = await Movie.findByIdAndUpdate( id, movieData, { new: true, runValidators: true } ); // runValidators đảm bảo Mongoose kiểm tra lại rule trong Schema  
+  if (!updatedMovie){
+    throw new ApiError(404, 'Không tìm thấy phim này')
+  }  
   return updatedMovie;
 };
 
 export const deleteMovieByID = async (id: string) => {
   const deletedMovie = await Movie.findByIdAndDelete(id);
-
+  if (!deletedMovie){
+    throw new ApiError(404, 'Không tìm thấy phim này')
+  }  
   //xóa mọi thứ liên quan đến phim đã xóa
   if (deletedMovie) {
     await Promise.all([
