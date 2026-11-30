@@ -69,6 +69,14 @@ const updateProfileBody = z.object({
   avatar_url: z.url('Avatar URL không đúng định dạng link').optional(),
 });
 
+const adminCreateUserBody = registerUserBody.extend({
+  password: z.string().min(8, 'Mật khẩu phải có ít nhất 8 ký tự').max(128).optional().default('12345678'),
+  role: z.enum(['user', 'admin', 'moderator']).optional().default('user'),
+  is_active: z.boolean().optional().default(true),
+  email_verified: z.boolean().optional().default(true),
+  sub_plan: z.enum(['free', 'basic', 'premium']).optional().default('free'),
+});
+
 const adminUpdateUserBody = updateProfileBody.extend({
   role: z.enum(['user', 'admin', 'moderator']).optional(),
   is_active: z.boolean().optional(),
@@ -83,6 +91,10 @@ export const registerUserSchema = z.object({
 
 export const updateProfileSchema = z.object({
   body: updateProfileBody.strict(),
+});
+
+export const adminCreateUserSchema = z.object({
+  body: adminCreateUserBody.strict(),
 });
 
 export const adminUpdateUserSchema = z.object({
