@@ -13,9 +13,13 @@ export const handleControllerError = (res: Response, error: unknown) => {
 
   // 2. MongoDB Duplicate Key Error
   if (error instanceof mongoose.mongo.MongoServerError && error.code === 11000) {
+    const fields = error.keyValue ? Object.keys(error.keyValue) : [];
+    const fieldText = fields.length > 0 ? fields.join(', ') : 'Dữ liệu';
+    
     return res.status(409).json({
       status: 'fail',
-      message: 'Episode already exists.',
+      message: `${fieldText} đã tồn tại.`,
+      fields,
     });
   }
 
