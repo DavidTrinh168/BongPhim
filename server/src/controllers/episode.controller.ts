@@ -87,13 +87,6 @@ export const getPublicEpisodeDetail = async (req: Request, res: Response) => {
 
     const episode = await episodeService.findPublicEpisodeDetailBySlug(slug, Number(seSlug), Number(epSlug));
 
-    if (!episode) {
-      return res.status(404).json({
-        status: 'fail',
-        message: 'Không tìm thấy tập phim này',
-      });
-    }
-
     return res.status(200).json({
       status: 'success',
       data: episode,
@@ -163,12 +156,6 @@ export const getEpisodeDetail = async (req: Request, res: Response) => {
 
     const episode = await episodeService.findEpisodeById(id);
 
-    if (!episode)
-      return res.status(404).json({
-        status: 'fail',
-        message: 'Không tìm thấy tập phim này',
-      });
-
     return res.status(200).json({
       status: 'success',
       data: episode,
@@ -192,14 +179,6 @@ export const updateEpisode = async (req: Request, res: Response) => {
 
     const updatedEpisode = await episodeService.updateEpisode(id, episodeData);
 
-    // Xử lý trường hợp phim không tồn tại
-    if (!updatedEpisode) {
-      return res.status(404).json({
-        status: 'fail',
-        message: 'Không tìm thấy tập phim này để cập nhật',
-      });
-    }
-
     res.status(200).json({
       status: "success",
       message: 'Episode or Series updated successfully',
@@ -222,13 +201,11 @@ export const deleteEpisode = async (req: Request, res: Response) => {
     }
 
     const deletedEpisode = await episodeService.deleteEpisodeByID(id);
-
-    if (!deletedEpisode) {
-      return res.status(404).json({
-        status: 'fail',
-        message: 'Không tìm thấy tập phim này hoặc đã bị xóa',
-      });
-    }
+    res.status(204).json({
+      status: 'success',
+      message: 'Episode deleted successfully',
+      data: deletedEpisode
+    });
 
     res.status(204).send();
   } catch (error) {
