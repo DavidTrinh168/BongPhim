@@ -5,9 +5,9 @@ import { handleControllerError } from '../utils/handleControllerError.js';
 
 // [PUBLIC]====================================================================
 export const login = async (req: Request, res: Response) => {
-  const { email, pass } = req.body;
+  const { email, password } = req.body;
   try{
-    const userInfor = await userService.login(email, pass);
+    const userInfor = await userService.login(email, password);
     
     res.status(200).json({
       status: 'success',
