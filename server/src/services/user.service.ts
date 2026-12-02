@@ -3,6 +3,14 @@ import Episode from '../models/Episode.js';
 import WatchList from '../models/watchList.js';
 import WatchHistory from '../models/watchHistory.js';
 import { ApiError } from '../utils/ApiError.js';
+import bcrypt from 'bcrypt';
+
+const SALT_ROUNDS = 12;
+
+export const hashPassword = async (plainPassword: string): Promise<string> => {
+  return bcrypt.hash(plainPassword, SALT_ROUNDS);
+};
+
 // ========================================================[PUBLIC]=============================================================
 
 export const findUserByEmail = async (email: string) => {
@@ -15,15 +23,37 @@ export const findUserByEmail = async (email: string) => {
 
 // cần trả về token, cần so sánh password mã hóa
 export const login = async (email: string, password: string) => {
-  const user = await findUserByEmail(email);
-  return user;
+  const loginUser = await findUserByEmail(email);
+  const passCheck = await bcrypt.compare(password, loginUser.password);
+  if(!passCheck){
+    throw new ApiError(401, 'Sai mật khẩu');
+  }
+  const userObject = loginUser.toObject();
+  delete (userObject as Partial<typeof userObject>).password;
+  return userObject;
 }
 
 export const register = async (registerData: IUser) => {
-  const newUser = new User(registerData);
-  const registeredUser = await newUser.save();
-  return registeredUser;
+  if(!registerData.password){
+     new ApiError (400, 'Password không được trống')
+  }
 
+  const hashedPassword = await hashPassword(registerData.password);
+
+  const newUser = new User({
+    ...registerData,
+    password: hashedPassword,
+    role: 'user',
+    is_active: true,
+    email_verified: false,
+  });
+
+  const registeredUser = await newUser.save();
+
+  const userObject = registeredUser.toObject();
+  delete (userObject as Partial<typeof userObject>).password;
+
+  return userObject;
 }
 
 export const verifyEmail = async (email: string, code: string) => {
