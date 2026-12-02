@@ -6,8 +6,8 @@ import { registerUserSchema } from '../schemas/user.schema.js';
 
 const authRouter: Router = Router();
 
-authRouter.get ('/register', validate(registerUserSchema), register);
-authRouter.get ('/login', login);
-authRouter.get ('/verify', verirfyEmail);
+authRouter.post ('/register', validate(registerUserSchema), register);
+authRouter.post ('/login', login);
+authRouter.post ('/verify', verirfyEmail);
 
 export default authRouter;
