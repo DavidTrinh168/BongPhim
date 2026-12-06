@@ -3,6 +3,7 @@ import Episode from '../models/Episode.js';
 import WatchList from '../models/watchList.js';
 import WatchHistory from '../models/watchHistory.js';
 import { ApiError } from '../utils/ApiError.js';
+import * as slugUtils from '../utils/slug.utils.js'
 // ========================================================[PUBLIC]=============================================================
 export const findMovieBySlug = async (slugPara: string) => {
   const movie = await Movie.findOne({ slug: slugPara, is_active: true }).select('-createdAt -updatedAt -__v');
@@ -25,7 +26,11 @@ export const findAllPublicMovies = async () => {
 // ===============================================================[CMS]====================================================================
 
 export const createMovie = async (movieData: IMovie) => {
-  const newMovie = new Movie(movieData);
+  const  generatedSlug = slugUtils.movSlugGen(( movieData.viTitle ?? movieData.title), movieData.year);
+  const newMovie = new Movie({
+    ...movieData,
+    slug: generatedSlug
+  });
   const savedMovie = await newMovie.save();
   return savedMovie;
 };
