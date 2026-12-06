@@ -1,15 +1,8 @@
 import User, { type IUser } from '../models/User.js';
-import Episode from '../models/Episode.js';
 import WatchList from '../models/watchList.js';
 import WatchHistory from '../models/watchHistory.js';
 import { ApiError } from '../utils/ApiError.js';
-import bcrypt from 'bcrypt';
-
-const SALT_ROUNDS = 12;
-
-export const hashPassword = async (plainPassword: string): Promise<string> => {
-  return bcrypt.hash(plainPassword, SALT_ROUNDS);
-};
+import * as auth from '../utils/password.utils.js'
 
 // ========================================================[PUBLIC]=============================================================
 
@@ -24,8 +17,7 @@ export const findUserByEmail = async (email: string) => {
 // cần trả về token, cần so sánh password mã hóa
 export const login = async (email: string, password: string) => {
   const loginUser = await findUserByEmail(email);
-  const passCheck = await bcrypt.compare(password, loginUser.password);
-  if(!passCheck){
+  if(!await auth.passCompare(password, loginUser.password)){
     throw new ApiError(401, 'Sai mật khẩu');
   }
   const userObject = loginUser.toObject();
@@ -35,14 +27,12 @@ export const login = async (email: string, password: string) => {
 
 export const register = async (registerData: IUser) => {
   if(!registerData.password){
-     new ApiError (400, 'Password không được trống')
-  }
-
-  const hashedPassword = await hashPassword(registerData.password);
+    throw new ApiError (400, 'Password không được trống');
+  };
 
   const newUser = new User({
     ...registerData,
-    password: hashedPassword,
+    password: await auth.hashPassword(registerData.password), 
     role: 'user',
     is_active: true,
     email_verified: false,
@@ -56,6 +46,7 @@ export const register = async (registerData: IUser) => {
   return userObject;
 }
 
+//tính năng này xử lí sau
 export const verifyEmail = async (email: string, code: string) => {
   const user = await findUserByEmail(email);
   if(user.email_verified == true){
@@ -67,7 +58,10 @@ export const verifyEmail = async (email: string, code: string) => {
 // ===============================================================[CMS]====================================================================
 
 export const createUser = async (userData: IUser) => {
-  const newUser = new User(userData);
+  const newUser = new User({
+    ...userData,
+    password: await auth.hashPassword(userData.password)
+  });
   const savedUser = await newUser.save();
 
   return savedUser;
@@ -81,7 +75,7 @@ export const findAllUsers = async () => {
 };
 
 export const findUserById = async (id: string) => {
-  const user = await User.findById(id).populate(['genres', 'countries', 'crew']);
+  const user = await User.findById(id);
   if(!user) {
     throw new ApiError(404, 'Không tìm thấy người dùng này')
   }
@@ -98,23 +92,16 @@ export const updateUser = async (id: string, userData: Partial<IUser>) => {
 
 export const deleteUserByID = async (id: string) => {
   const deletedUser = await User.findByIdAndDelete(id);
-
-  //xóa mọi thứ liên quan đến phim đã xóa
-  // if (deletedUser) {
-  //   await Promise.all([
-  //     Episode.deleteMany({ user_id: id }),
-  //     WatchHistory.deleteMany({ user_id: id }),
-  //     //Lấy ID phim này ra khỏi tất cả các WatchList
-  //     //$pull: Kéo (xóa) phim đó ra khỏi mảng
-  //     //$push:
-  //     //$set:
-  //     WatchList.updateMany({ users: id }, { $pull: { users: id } }),
-  //   ]);
-  // }
-
+  
   if (!deletedUser) {
     throw new ApiError(404, 'Không tìm thấy người dùng này hoặc đã bị xóa');
   }
 
+  await Promise.all([
+    WatchHistory.deleteMany({ user_id: id }),
+    WatchList.deleteMany({user_id: id})
+  ]);
+  const userObject = deletedUser.toObject();
+  delete (userObject as Partial<typeof userObject>).password;
   return deletedUser;
 };
