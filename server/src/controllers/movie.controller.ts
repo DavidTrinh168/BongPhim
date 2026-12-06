@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import * as movieService from '../services/movie.service.js';
-import { isValidStringParam } from '../utils/helper.js'
+import { isValidStringParam } from '../utils/param.utils.js'
 import { handleControllerError } from '../utils/handleControllerError.js';
 
 // [PUBLIC]====================================================================

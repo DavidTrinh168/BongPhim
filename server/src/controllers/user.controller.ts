@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import * as userService from '../services/user.service.js';
-import { isValidStringParam } from '../utils/helper.js';
+import { isValidStringParam } from '../utils/param.utils.js';
 import { handleControllerError } from '../utils/handleControllerError.js';
 
 // [PUBLIC]====================================================================
@@ -24,7 +24,7 @@ export const register = async (req: Request, res: Response) => {
     try{
       const registedUser = await userService.register(registerData);
 
-      res.status(200).json({
+      res.status(201).json({
         status: 'success',
         message: 'Register successfully',
         data: registedUser
@@ -34,7 +34,7 @@ export const register = async (req: Request, res: Response) => {
     return handleControllerError(res, error);
   }
 }
-export const verirfyEmail = async (req: Request, res: Response) => {
+export const verifyEmail = async (req: Request, res: Response) => {
   const { email, code } = req.body;
 
   try{
@@ -97,12 +97,6 @@ export const getUserDetail = async (req: Request, res: Response) => {
 
     const user = await userService.findUserById(id);
 
-    if (!user)
-      return res.status(404).json({
-        status: 'fail',
-        message: 'Không tìm thấy người dùng này',
-      });
-
     return res.status(200).json({
       status: 'success',
       data: user,
@@ -125,14 +119,6 @@ export const updateUser = async (req: Request, res: Response) => {
     }
 
     const updatedUser = await userService.updateUser(id, userData);
-
-    // Xử lý trường hợp phim không tồn tại
-    if (!updatedUser) {
-      return res.status(404).json({
-        status: 'fail',
-        message: 'Không tìm thấy người dùng này để cập nhật',
-      });
-    }
 
     res.status(200).json({
       status: "success",
@@ -157,14 +143,11 @@ export const deleteUser = async (req: Request, res: Response) => {
 
     const deletedUser = await userService.deleteUserByID(id);
 
-    if (!deletedUser) {
-      return res.status(404).json({
-        status: 'fail',
-        message: 'Không tìm thấy người dùng này hoặc đã bị xóa',
-      });
-    }
-
-    res.status(204).send();
+    res.status(204).json({
+      status: "success",
+      message: 'User deleted successfully',
+      data: deletedUser,
+    });
   } catch (error) {
     return handleControllerError(res, error);
   }
