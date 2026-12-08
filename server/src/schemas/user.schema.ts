@@ -58,6 +58,23 @@ const registerUserBody = z.object({
   provider_id: z.string().trim().optional(),
 });
 
+const loginUserBody = z.object({
+  email: z
+    .email({
+      error: (iss) =>
+        iss.input === undefined ? 'Email không được để trống' : 'Email phải là chuỗi văn bản',
+    })
+    .trim()
+    .toLowerCase(),
+  password: z
+    .string({
+      error: (iss) =>
+        iss.input === undefined ? 'Mật khẩu không được để trống' : 'Mật khẩu phải là chuỗi văn bản',
+    })
+    .min(8, 'Mật khẩu phải có ít nhất 8 ký tự')
+    .max(128, 'Mật khẩu không được vượt quá 128 ký tự')
+})
+
 const updateProfileBody = z.object({
   full_name: z.string().trim().min(2, 'Họ tên phải có ít nhất 2 ký tự').max(100).optional(),
   birth_date: z.coerce
@@ -85,6 +102,11 @@ const adminUpdateUserBody = updateProfileBody.extend({
 });
 
 // Export schemas đồng bộ với req của Express
+
+export const loginUserSchema = z.object({
+  body:loginUserBody.strict(),
+});
+
 export const registerUserSchema = z.object({
   body: registerUserBody.strict(),
 });
