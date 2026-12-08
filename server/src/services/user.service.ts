@@ -3,6 +3,8 @@ import WatchList from '../models/watchList.js';
 import WatchHistory from '../models/watchHistory.js';
 import { ApiError } from '../utils/ApiError.js';
 import * as auth from '../utils/password.utils.js'
+import { signAccessToken, signRefreshToken } from '../utils/jwt.utils.js';
+import { hashSha256 } from '../utils/helper.utils.js';
 
 // ========================================================[PUBLIC]=============================================================
 
@@ -10,20 +12,28 @@ export const findUserByEmail = async (email: string) => {
   const user = await User.findOne({ email: email });
   if(!user){
     throw new ApiError (404, 'Không tìm thấy người dùng');
-  }
+  };
   return user;
-}
+};
 
 // cần trả về token, cần so sánh password mã hóa
 export const login = async (email: string, password: string) => {
   const loginUser = await findUserByEmail(email);
   if(!await auth.passCompare(password, loginUser.password)){
     throw new ApiError(401, 'Sai mật khẩu');
-  }
-  const userObject = loginUser.toObject();
-  delete (userObject as Partial<typeof userObject>).password;
-  return userObject;
-}
+  };
+
+  if(!loginUser.is_active){
+    throw new ApiError(403, 'Tài khoản của bạn đã bị khóa');
+  };
+  const refreshToken = signRefreshToken({sub: loginUser._id.toString(), tokenType: 'refresh'});
+  const accessToken = signAccessToken({sub: loginUser._id.toString(), role: loginUser.role});
+
+  loginUser.refresh_token = hashSha256(refreshToken);
+  const savedUser = await loginUser.save();
+
+  return {user: savedUser, accessToken, refreshToken};
+};
 
 export const register = async (registerData: IUser) => {
   if(!registerData.password){
