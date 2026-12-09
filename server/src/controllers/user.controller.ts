@@ -3,22 +3,33 @@ import * as userService from '../services/user.service.js';
 import { isValidStringParam } from '../utils/param.utils.js';
 import { handleControllerError } from '../utils/handleControllerError.js';
 
+const REFRESH_COOKIE_NAME = 'refreshToken';
+const REFRESH_COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'lax' as const,
+  path: '/api/v1/auth',
+  maxAge: 7 * 24 * 60 * 60 * 1000,
+}
+
 // [PUBLIC]====================================================================
 export const login = async (req: Request, res: Response) => {
   const { email, password } = req.body;
-  try{
-    const userInfor = await userService.login(email, password);
-    
-    res.status(200).json({
+  try {
+    const { user, accessToken, refreshToken } = await userService.login(email, password);
+
+    res.cookie(REFRESH_COOKIE_NAME, refreshToken, REFRESH_COOKIE_OPTIONS);
+
+    return res.status(200).json({
       status: 'success',
       message: 'Login successfully',
-      data: userInfor
-    })
-
-  } catch(error){
+      data: { user, accessToken },
+    });
+  } catch (error) {
     return handleControllerError(res, error);
   }
-}
+};
+
 export const register = async (req: Request, res: Response) => {
   const registerData = req.body;
     try{
@@ -34,6 +45,25 @@ export const register = async (req: Request, res: Response) => {
     return handleControllerError(res, error);
   }
 }
+
+export const refresh = async (req: Request, res: Response) => {
+  try{
+    const incomingToken = req.cookies?.[REFRESH_COOKIE_NAME];
+
+    const { accessToken, refreshToken } = await userService.refreshTokens(incomingToken);
+    
+    res.cookie(REFRESH_COOKIE_NAME, refreshToken, REFRESH_COOKIE_OPTIONS);
+    
+    res.status(200).json({
+      status: 'success',
+      message: 'Token has been refreshed successfully',
+      data: {accessToken},
+    })
+  }catch(error){
+    return handleControllerError(res, error);
+  }
+}
+
 export const verifyEmail = async (req: Request, res: Response) => {
   const { email, code } = req.body;
 
