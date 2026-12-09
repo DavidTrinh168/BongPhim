@@ -10,7 +10,7 @@ const REFRESH_COOKIE_OPTIONS = {
   sameSite: 'lax' as const,
   path: '/api/v1/auth',
   maxAge: 7 * 24 * 60 * 60 * 1000,
-}
+};
 
 // [PUBLIC]====================================================================
 export const login = async (req: Request, res: Response) => {
@@ -44,7 +44,7 @@ export const register = async (req: Request, res: Response) => {
   } catch(error){
     return handleControllerError(res, error);
   }
-}
+};
 
 export const refresh = async (req: Request, res: Response) => {
   try{
@@ -58,11 +58,32 @@ export const refresh = async (req: Request, res: Response) => {
       status: 'success',
       message: 'Token has been refreshed successfully',
       data: {accessToken},
+    });
+  }catch(error){
+    return handleControllerError(res, error);
+  }
+};
+
+export const logout = async (req: Request, res: Response) => {
+  try{
+    const incomingToken = req.cookies?.[REFRESH_COOKIE_NAME];
+    await userService.logout(incomingToken);
+
+    res.clearCookie(REFRESH_COOKIE_NAME, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax' as const,
+      path: '/api/v1/auth',
+    })
+
+    res.status(200).json({
+      status: 'success',
+      message: 'Logout successfully',
     })
   }catch(error){
     return handleControllerError(res, error);
   }
-}
+};
 
 export const verifyEmail = async (req: Request, res: Response) => {
   const { email, code } = req.body;
@@ -78,7 +99,7 @@ export const verifyEmail = async (req: Request, res: Response) => {
   }catch(error){
     return handleControllerError(res, error);
   }
-}
+};
 
 // [CMS]====================================================================
 export const createrUser = async (req: Request, res: Response) => {
@@ -95,7 +116,6 @@ export const createrUser = async (req: Request, res: Response) => {
     return handleControllerError(res, error);
   }
 };
-
 
 export const getUsers = async (req: Request, res: Response) => {
   try {

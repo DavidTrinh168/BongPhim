@@ -98,6 +98,22 @@ export const refreshTokens = async ( incomingRefreshToken: string | undefined ) 
   return {accessToken: newAccessToken, refreshToken: newRefreshToken};
 };
 
+export const logout = async (incomingRefreshToken: string | undefined) => {
+  if(!incomingRefreshToken){
+    return;
+  };
+
+  try{
+    const payload: RefreshTokenPayload = verifyRefreshToken(incomingRefreshToken);
+    const user = await User.findById(payload.sub);
+
+    if(user){
+      user.refresh_token = '';
+      await user.save();      
+    };
+  } catch{};
+};
+
 // ===============================================================[CMS]====================================================================
 
 export const createUser = async (userData: IUser) => {
