@@ -51,12 +51,17 @@ export const register = async (registerData: IUser) => {
     email_verified: false,
   });
 
+  const refreshToken = signRefreshToken({sub: newUser._id.toString(), tokenType: 'refresh'});
+  const accessToken = signAccessToken({sub: newUser._id.toString(), role: newUser.role});
+  newUser.refresh_token = hashSha256(refreshToken);
+
   const registeredUser = await newUser.save();
 
-  const userObject = registeredUser.toObject();
-  delete (userObject as Partial<typeof userObject>).password;
 
-  return userObject;
+  const userObject = registeredUser.toObject();
+  const { password: _, refresh_token: __, email_verification_token: ___, reset_password_token: ____, ...safeUser } = userObject;
+
+  return {registedUser: safeUser, accessToken, refreshToken};
 };
 
 //tính năng này xử lí sau

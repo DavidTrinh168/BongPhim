@@ -32,15 +32,15 @@ export const login = async (req: Request, res: Response) => {
 
 export const register = async (req: Request, res: Response) => {
   const registerData = req.body;
-    try{
-      const registedUser = await userService.register(registerData);
+  try{
+    const {registedUser, accessToken, refreshToken }  = await userService.register(registerData);
+    res.cookie(REFRESH_COOKIE_NAME, refreshToken, REFRESH_COOKIE_OPTIONS);
 
-      res.status(201).json({
-        status: 'success',
-        message: 'Register successfully',
-        data: registedUser
-      })
-
+    res.status(201).json({
+      status: 'success',
+      message: 'Register successfully',
+      data: {registedUser, accessToken}
+    });
   } catch(error){
     return handleControllerError(res, error);
   }
