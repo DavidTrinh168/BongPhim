@@ -1,24 +1,76 @@
 import type { Request, Response, NextFunction } from 'express';
+import { verifyAccessToken, type AccessTokenPayload } from '../utils/jwt.utils.js';
+import { ApiError } from '../utils/ApiError.js';
+import { handleControllerError } from '../utils/handleControllerError.js';
 
-// TODO: Chờ nhánh feature/auth hoàn thiện
-export const verifyToken = (req: Request, res: Response, next: NextFunction) => {
-  // Tạm thời chưa có auth, ta giả vờ như user đã đăng nhập thành công
-  console.log('🚧 [DUMMY AUTH] Đã bỏ qua bước check Token để test Movie');
+declare global {
+  namespace Express {
+    interface Request {
+      user?: AccessTokenPayload;
+    }
+  }
+}
 
-  // Gắn tạm một thông tin user ảo vào request để các Controller sau này xài nếu cần
-  // req.user = { id: 'fake_id', role: 'admin' };
-
-  next(); // Cho phép đi tiếp vào Controller
+const isAuthBypassed = (): boolean => {
+  return process.env.NODE_ENV === 'development' && process.env.BYPASS_AUTH === 'true';
 };
 
-// Middleware authorize theo role
-export const authorizeRole = (roles: string[]) => {
-  return (req: Request, res: Response, next: NextFunction) => {
-    // if (!req.user || !roles.includes(req.user.role)) {
-    //   res.status(403).json({ message: 'Forbidden: You do not have access to this resource' });
-    //   return;
-    // }
-    console.log('🚧 [DUMMY ROLE] Đã bỏ qua bước check role');
+
+const DEV_MOCK_USER: AccessTokenPayload = {
+  sub: '6a8ff5110e808e83bf360d39', 
+  role: 'admin',
+};
+
+const verifyBearerToken = (req: Request): AccessTokenPayload => {
+  const authHeader = req.headers.authorization;
+
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    throw new ApiError(401, 'Bạn chưa đăng nhập hoặc thiếu header Authorization');
+  }
+
+  const token = authHeader.split(' ')[1];
+  if (!token) {
+    throw new ApiError(401, 'Access token không hợp lệ');
+  }
+
+  return verifyAccessToken(token);
+};
+
+export const authenticate = (req: Request, res: Response, next: NextFunction) => {
+  try {
+    if (isAuthBypassed()) {
+      req.user = DEV_MOCK_USER;
+      return next();
+    }
+
+    req.user = verifyBearerToken(req);
     next();
+  } catch (error) {
+    return handleControllerError(res, error);
+  }
+};
+
+export const authorizeRole = (...allowedRoles: Array<'user' | 'moderator' | 'admin'>) => {
+  return (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (isAuthBypassed()) {
+        if (!req.user) {
+          req.user = DEV_MOCK_USER;
+        }
+        return next();
+      }
+
+      if (!req.user) {
+        throw new ApiError(401, 'Bạn chưa đăng nhập');
+      }
+
+      if (!allowedRoles.includes(req.user.role as 'user' | 'moderator' | 'admin')) {
+        throw new ApiError(403, 'Bạn không có quyền truy cập tài nguyên này');
+      }
+
+      next();
+    } catch (error) {
+      return handleControllerError(res, error);
+    }
   };
 };

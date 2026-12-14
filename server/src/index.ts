@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import express from 'express';
+import cookieParser from 'cookie-parser';
 import type { Request, Response, NextFunction } from 'express';
 import http from 'http';
 import mongoose from 'mongoose';
@@ -21,6 +22,7 @@ if (!MONGO_URI) {
 
 // 1. Middlewares cơ bản
 app.use(express.json());
+app.use(cookieParser());
 app.use(express.urlencoded({ extended: true }));
 
 // 2. Khởi tạo ứng dụng (Bootstrap)
