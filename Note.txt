@@ -147,26 +147,64 @@ Nhánh 2: feature/movie-management (Module Quản lý Phim)
 Mục tiêu: Làm trọn vẹn từ A-Z tính năng thêm, sửa, xóa phim.
 •	Viết Schema validation (Zod).
 •	Viết MovieService (bao gồm cả Cascade Delete).
-•	Viết MovieController và Route /api/movies.
+•	Viết MovieController và Route /api/movies (public & CMS).
 •	Test chạy ngon lành => Tạo Pull Request merge vào main.
 
-🟢 Nhánh 3: feature/episode-management (Module Quản lý tập Phim)
+Nhánh 3: feature/episode-management (Module Quản lý tập Phim)
 Mục tiêu: Làm trọn vẹn từ A-Z tính năng thêm, sửa, xóa tập phim.
-•	Viết Schema validation (Zod).22
+•	Viết Schema validation (Zod)
 •	Viết EpisodeService.
 •	Viết EpisodeController và route liên quan.
 •	Test chạy ngon lành => Tạo Pull Request merge vào main.
 
-🟢 Nhánh 4: feature/auth-and-roles (Module Xác thực & Phân quyền)
+Nhánh 4: feature/auth-and-roles (Module Xác thực & Phân quyền)
 Mục tiêu: Tích hợp Login/Register và phân quyền Admin.
 •	Tạo Model User.
-•	Viết auth.service.ts (JWT, Hash password).
-•	Viết middleware verifyToken và checkAdmin.
+•	Viết user.service.ts (JWT Access/Refresh, Hash password).
+•	Viết middleware authenticate và authorizeRole.
+•	Làm user managerment cho Admin/Moderator (CRUD)
 •	Xong xuôi => Tạo Pull Request merge vào main.
-🟢 Nhánh 5: feature/user-managerment
-🟢 Nhánh 6: feature/streaming
-🟢 Nhánh 7: feature/social-feature (optional)
-🟢 Nhánh 8: feature/subcribtion-and-payment
+
+🟢 Nhánh 5: feature/user-profile-and-password (Hồ sơ cá nhân & Bảo mật)
+Mục tiêu: Cho phép người dùng tự xem, chỉnh sửa thông tin và đổi mật khẩu.
+• Viết Schema validation (Zod) cho update profile và change password.
+• Viết hàm xử lý trong user.service.ts (lấy profile, cập nhật field cho phép, đổi mật khẩu + clear cookie).
+• Viết ProfileController và Route /api/profile (GET /me, PATCH /me, PATCH /me/password).
+• Test chạy ngon lành => Tạo Pull Request merge vào main.
+
+
+🟢 Nhánh 6: feature/user-watchlist (Danh sách phim yêu thích/xem sau)
+Mục tiêu: Lưu và quản lý danh sách phim cá nhân của từng user.
+• Kiểm tra/hoàn thiện Model WatchList (unique index theo userId + movieId).
+• Viết Schema validation (Zod).
+• Viết WatchListService, WatchListController và Route /api/watchlist.
+• Test chạy ngon lành => Tạo Pull Request merge vào main.
+
+🟢 Nhánh 7: feature/user-watch-history (Lịch sử xem & Tiến độ tập phim)
+Mục tiêu: Ghi nhận tập đã xem và thời điểm xem dở để tiếp tục xem.
+• Kiểm tra/hoàn thiện Model WatchHistory (lưu movieId, episodeId, progress/duration, last_watched_at).
+• Viết Schema validation (Zod).
+• Viết WatchHistoryService (upsert tiến độ, lấy danh sách, xóa lịch sử).
+• Viết WatchHistoryController và Route /api/watch-history.
+• Test chạy ngon lành => Tạo Pull Request merge vào main
+
+⚪ Nhánh 8: feature/streaming (Luồng phát & Bảo vệ tài nguyên xem phim)
+Mục tiêu: Hoàn thiện API phục vụ trình phát video (chọn server/chất lượng, kiểm tra quyền xem, rate limit).
+• Thiết kế luồng lấy dữ liệu phát tập phim (tích hợp kiểm tra gói/quyền nếu có).
+• Cấu hình rate limit / bảo vệ endpoint phát video.
+• Test chạy ngon lành => Tạo Pull Request merge vào main.
+
+⚪ Nhánh 9: feature/comments-and-ratings (Optional - Bình luận & Đánh giá phim)
+Mục tiêu: Tăng tương tác người dùng trên trang chi tiết phim/tập phim.
+• Tạo Model Comment / Rating.
+• Viết Schema validation (Zod), Service, Controller và Route liên quan.
+• Test chạy ngon lành => Tạo Pull Request merge vào main.
+
+⚪ Nhánh 10: feature/subscription-and-payment (Gói hội viên VIP & Thanh toán)
+Mục tiêu: Quản lý gói VIP và tích hợp cổng thanh toán.
+• Tạo Model SubscriptionPlan và Transaction/Order; cập nhật trạng thái VIP trên User.
+• Tích hợp webhook/callback thanh toán và kiểm tra quyền xem nội dung VIP.
+• Test chạy ngon lành => Tạo Pull Request merge vào main.
 
 --------------------------------- TO DO ---------------------------------
 1. Yêu cầu Nghiệp vụ (Business Rules)
@@ -231,7 +269,7 @@ Mục tiêu: Tích hợp Login/Register và phân quyền Admin.
 
 
 🚀 Lời khuyên thiết lập nhánh (feature/movie-management) này
-1.	Hãy tạo file utils/generateSlug.ts để viết một hàm chuyển đổi Tiếng Việt có dấu thành không dấu (hoặc dùng thư viện slugify).
+1.	Hãy tạo file utils/generateSlug.ts để viết một hàm chuyển đổi Tiếng Việt có dấu thành không dấu.
 2.	Ở chức năng GET /api/v1/movies, bạn sẽ phải xử lý logic truyền Query Parameters rất nhiều. Hãy viết nó thật sạch.
 
 --------------------------------- TO DO UTILS ---------------------------------
