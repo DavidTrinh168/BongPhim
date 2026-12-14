@@ -20,11 +20,18 @@ export const validate = (schema: z.ZodTypeAny) => {
       next();
     } catch (error) {
       if (error instanceof ZodError) {
+
+        const unrecognizedIssues = error.issues.filter(
+          (issue) => issue.code === 'unrecognized_keys',
+        );
+        
+        const targetIssues = unrecognizedIssues.length > 0 ? unrecognizedIssues : error.issues;
+
         return res.status(400).json({
           status: 'fail',
           message: 'Dữ liệu đầu vào không hợp lệ',
-          errors: error.issues.map((err) => ({
-            field: err.path.join('.').replace(/^body\./, ''),
+          errors: targetIssues.map((err) => ({
+            field: err.path.join('.').replace(/^body\./, '') || 'body',
             message: err.message,
           })),
         });
