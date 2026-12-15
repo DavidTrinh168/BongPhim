@@ -127,6 +127,56 @@ export const logout = async (incomingRefreshToken: string | undefined) => {
   } catch{};
 };
 
+export const getProfile = async (id: string) => {
+  const profile = await findUserById(id);
+  if (!profile.is_active) {
+    throw new ApiError(403, 'Tài khoản của bạn đã bị khóa');
+  }
+  return safePublicUser(profile);
+};
+
+export const updateProfile = async (id: string, body: Partial<IUser>) =>{
+  const updatedUser = await User.findByIdAndUpdate( id, body, { new: true, runValidators: true } );
+  if (!updatedUser) {
+    throw new ApiError(404, 'Không tìm thấy người dùng này để cập nhật');
+  };
+  return safePublicUser(updatedUser);  
+
+};
+
+export const changePassword = async (id: string, body: { old_password: string; new_password: string; conf_new_password: string }) =>{
+  const { old_password, new_password, conf_new_password } = body;  
+  if (!old_password || !new_password || !conf_new_password) {
+    throw new ApiError(400, 'Vui lòng nhập đầy đủ mật khẩu cũ và mật khẩu mới');
+  };
+  if ( new_password !== conf_new_password) {
+    throw new ApiError(400, 'Mật khẩu xác nhận không khớp');
+  };
+  if (new_password === old_password) {
+    throw new ApiError(400, 'Mật khẩu mới phải khác mật khẩu hiện tại');
+  };
+
+  const user = await findUserById(id);
+  if (!user.is_active) {
+    throw new ApiError(403, 'Tài khoản của bạn đã bị khóa');
+  };
+
+  if (!user.password) {
+    throw new ApiError(400, 'Tài khoản này chưa thiết lập mật khẩu')
+  };
+
+  const is_match = await auth.passCompare(old_password, user.password);
+  if (!is_match) {
+    throw new ApiError(401, 'Mật khẩu cũ không đúng');
+  }
+
+  user.password = await auth.hashPassword(new_password);
+  user.refresh_token = '';
+  await user.save();
+
+  return safePublicUser(user);
+};
+
 // ===============================================================[CMS]====================================================================
 
 export const createUser = async (userData: IUser) => {
