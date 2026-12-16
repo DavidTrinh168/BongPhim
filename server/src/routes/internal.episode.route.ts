@@ -1,6 +1,6 @@
 import {Router} from 'express';
 import { createrEpisode, getEpisodes, getEpisodeDetail, deleteEpisode, updateEpisode } from '../controllers/episode.controller.js';
-import { validate } from '../middlewares/validate.js';
+import { validate } from '../middlewares/validate.middleware.js';
 import { createEpisodeSchema, updateEpisodeSchema  } from '../schemas/episode.schema.js';
 
 // Import Middleware giả

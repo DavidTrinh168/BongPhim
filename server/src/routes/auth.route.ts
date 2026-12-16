@@ -1,6 +1,6 @@
 import {Router} from 'express';
 import {register, login, verifyEmail, refresh, logout} from '../controllers/user.controller.js';
-import { validate } from '../middlewares/validate.js';
+import { validate } from '../middlewares/validate.middleware.js';
 import { loginUserSchema, registerUserSchema } from '../schemas/user.schema.js';
 
 

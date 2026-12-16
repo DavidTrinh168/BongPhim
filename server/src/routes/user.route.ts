@@ -2,7 +2,7 @@ import {Router} from 'express';
 import { createrUser, getUsers, getUserDetail, updateUser, deleteUser } from '../controllers/user.controller.js';
 
 import { authenticate, authorizeRole } from '../middlewares/auth.middleware.js';
-import { validate } from '../middlewares/validate.js';
+import { validate } from '../middlewares/validate.middleware.js';
 import { adminCreateUserSchema, adminUpdateUserSchema } from '../schemas/user.schema.js';
 
 const userRouter: Router = Router();

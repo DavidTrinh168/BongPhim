@@ -1,6 +1,6 @@
 import {Router} from 'express';
 import { createrMovie, getMovies, getMovieDetail, deleteMovie, updateMovie } from '../controllers/movie.controller.js';
-import { validate } from '../middlewares/validate.js';
+import { validate } from '../middlewares/validate.middleware.js';
 import { createMovieSchema, updateMovieSchema  } from '../schemas/movie.schema.js';
 
 // Import Middleware giả
