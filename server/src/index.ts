@@ -52,6 +52,7 @@ app.use(express.urlencoded({ extended: true }));
     // 5. Lắng nghe cổng
     server.listen(PORT, () => {
       console.log(`⚡️ Server is running on http://localhost:${PORT}`);
+      console.log(`Current on ${process.env.NODE_ENV} environment`);
     });
   } catch (error) {
     console.error('❌ Failed to start server:', error);

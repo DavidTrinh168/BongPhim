@@ -262,7 +262,7 @@ Mục tiêu: Quản lý gói VIP và tích hợp cổng thanh toán.
   •	updateMovie(id, updateData):
     o	Kiểm tra xem phim có tồn tại không.
     o	Nếu updateData có chứa title mới, xem xét có update lại slug không (tùy vào rule SEO của bạn).
-    o	Dùng Movie.findByIdAndUpdate(id, updateData, { new: true, runValidators: true }).
+    o	Dùng Movie.findByIdAndUpdate(id, updateData, { returndocument: 'after', runValidators: true }).
   •	deleteMovie(id):
     o	Nâng cao: Kiểm tra const episodeCount = await Episode.countDocuments({ movieId: id }); Nếu > 0 thì throw new Error('Cần xóa tập phim trước').
     o	Nếu an toàn: Movie.findByIdAndDelete(id).
