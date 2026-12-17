@@ -4,6 +4,22 @@ const phoneRegex = /^(\+84|0)(3|5|7|8|9)[0-9]{8}$/;
 
 const usernameRegex = /^[a-z0-9_]{3,30}$/;
 
+const requiredPassword = z
+  .string({
+    error: (iss) =>
+      iss.input === undefined ? 'Mật khẩu không được để trống' : 'Mật khẩu phải là chuỗi văn bản',
+  })
+  .min(8, 'Mật khẩu phải có ít nhất 8 ký tự')
+  .max(128, 'Mật khẩu không được vượt quá 128 ký tự');
+
+const emailField = z
+  .email({
+    error: (iss) =>
+      iss.input === undefined ? 'Email không được để trống' : 'Email phải là chuỗi văn bản',
+  })
+  .trim()
+  .toLowerCase();
+
 const registerUserBody = z.object({
   username: z
     .string({
@@ -23,21 +39,9 @@ const registerUserBody = z.object({
     .min(2, 'Họ tên phải có ít nhất 2 ký tự')
     .max(100, 'Họ tên không được vượt quá 100 ký tự'),
 
-  email: z
-    .email({
-      error: (iss) =>
-        iss.input === undefined ? 'Email không được để trống' : 'Email phải là chuỗi văn bản',
-    })
-    .trim()
-    .toLowerCase(),
+  email: emailField,
 
-  password: z
-    .string({
-      error: (iss) =>
-        iss.input === undefined ? 'Mật khẩu không được để trống' : 'Mật khẩu phải là chuỗi văn bản',
-    })
-    .min(8, 'Mật khẩu phải có ít nhất 8 ký tự')
-    .max(128, 'Mật khẩu không được vượt quá 128 ký tự'),
+  password: requiredPassword,
 
   birth_date: z.coerce
     .date({
@@ -45,11 +49,7 @@ const registerUserBody = z.object({
     })
     .optional(),
 
-  phone: z
-    .string()
-    .trim()
-    .regex(phoneRegex, 'Số điện thoại không hợp lệ')
-    .optional(),
+  phone: z.string().trim().regex(phoneRegex, 'Số điện thoại không hợp lệ').optional(),
 
   avatar_url: z.url('Avatar URL không đúng định dạng link').optional(),
 
@@ -59,21 +59,10 @@ const registerUserBody = z.object({
 });
 
 const loginUserBody = z.object({
-  email: z
-    .email({
-      error: (iss) =>
-        iss.input === undefined ? 'Email không được để trống' : 'Email phải là chuỗi văn bản',
-    })
-    .trim()
-    .toLowerCase(),
-  password: z
-    .string({
-      error: (iss) =>
-        iss.input === undefined ? 'Mật khẩu không được để trống' : 'Mật khẩu phải là chuỗi văn bản',
-    })
-    .min(8, 'Mật khẩu phải có ít nhất 8 ký tự')
-    .max(128, 'Mật khẩu không được vượt quá 128 ký tự')
-})
+  email: emailField,
+  
+  password: requiredPassword,
+});
 
 const updateProfileBody = z.object({
   full_name: z.string().trim().min(2, 'Họ tên phải có ít nhất 2 ký tự').max(100).optional(),
@@ -85,6 +74,20 @@ const updateProfileBody = z.object({
   phone: z.string().trim().regex(phoneRegex, 'Số điện thoại không hợp lệ').optional(),
   avatar_url: z.url('Avatar URL không đúng định dạng link').optional(),
 });
+
+const changePassBody = z.object({
+    old_password: requiredPassword,
+    new_password: requiredPassword,
+    conf_new_password: requiredPassword,
+  })
+  .refine((data) => data.new_password === data.conf_new_password, {
+    message: 'Mật khẩu xác nhận không khớp',
+    path: ['conf_new_password'],
+  })
+  .refine((data) => data.new_password !== data.old_password, {
+    message: 'Mật khẩu mới phải khác mật khẩu hiện tại',
+    path: ['new_password'],
+  });
 
 const adminCreateUserBody = registerUserBody.extend({
   password: z.string().min(8, 'Mật khẩu phải có ít nhất 8 ký tự').max(128).optional().default('12345678'),
@@ -104,7 +107,7 @@ const adminUpdateUserBody = updateProfileBody.extend({
 // Export schemas đồng bộ với req của Express
 
 export const loginUserSchema = z.object({
-  body:loginUserBody.strict(),
+  body: loginUserBody.strict(),
 });
 
 export const registerUserSchema = z.object({
@@ -113,6 +116,10 @@ export const registerUserSchema = z.object({
 
 export const updateProfileSchema = z.object({
   body: updateProfileBody.strict(),
+});
+
+export const changePassSchema = z.object({
+  body: changePassBody.strict(),
 });
 
 export const adminCreateUserSchema = z.object({

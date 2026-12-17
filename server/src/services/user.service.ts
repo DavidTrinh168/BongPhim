@@ -7,6 +7,33 @@ import { signAccessToken, signRefreshToken, verifyRefreshToken, type RefreshToke
 import { hashSha256 } from '../utils/helper.utils.js';
 
 // ========================================================[PUBLIC]=============================================================
+const safePublicUser = (userDoc: IUser) => {
+  const obj = userDoc.toObject();
+  const {
+    provider_id: _provider_id,
+    auth_provider: _auth_provider,
+    is_active:_is_active,
+    role: _role,
+    password: _password,
+    refresh_token: _refreshToken,
+    email_verification_token: _emailToken,
+    reset_password_token: _resetToken,
+    reset_password_expires: _reset_password_expires,
+    ...safeUser
+  } = obj;
+  return safeUser;
+};
+
+const issueAuthTokens = async (userDoc: IUser) => {
+  const sub = userDoc._id.toString();
+  const refreshToken = signRefreshToken({ sub, tokenType: 'refresh' });
+  const accessToken = signAccessToken({ sub, role: userDoc.role });
+
+  userDoc.refresh_token = hashSha256(refreshToken);
+  await userDoc.save();
+
+  return { accessToken, refreshToken };
+};
 
 export const findUserByEmail = async (email: string) => {
   const user = await User.findOne({ email: email });
@@ -26,16 +53,9 @@ export const login = async (email: string, password: string) => {
   if(!loginUser.is_active){
     throw new ApiError(403, 'Tài khoản của bạn đã bị khóa');
   };
-  const refreshToken = signRefreshToken({sub: loginUser._id.toString(), tokenType: 'refresh'});
-  const accessToken = signAccessToken({sub: loginUser._id.toString(), role: loginUser.role});
 
-  loginUser.refresh_token = hashSha256(refreshToken);
-  const savedUser = await loginUser.save();
-
-  const userObject = savedUser.toObject();
-  const { password: _, refresh_token: __, ...safeUser } = userObject;
-
-  return {user: safeUser, accessToken, refreshToken};
+  const tokens = await issueAuthTokens (loginUser);
+  return {user: safePublicUser(loginUser), ...tokens};
 };
 
 export const register = async (registerData: IUser) => {
@@ -50,18 +70,11 @@ export const register = async (registerData: IUser) => {
     is_active: true,
     email_verified: false,
   });
+  await newUser.save()
+  
+  const tokens = await issueAuthTokens (newUser);
 
-  const refreshToken = signRefreshToken({sub: newUser._id.toString(), tokenType: 'refresh'});
-  const accessToken = signAccessToken({sub: newUser._id.toString(), role: newUser.role});
-  newUser.refresh_token = hashSha256(refreshToken);
-
-  const registeredUser = await newUser.save();
-
-
-  const userObject = registeredUser.toObject();
-  const { password: _, refresh_token: __, email_verification_token: ___, reset_password_token: ____, ...safeUser } = userObject;
-
-  return {registedUser: safeUser, accessToken, refreshToken};
+  return {registedUser: safePublicUser(newUser), ...tokens};
 };
 
 //tính năng này xử lí sau
@@ -95,12 +108,7 @@ export const refreshTokens = async ( incomingRefreshToken: string | undefined ) 
     throw new ApiError(401, 'Refresh token không hợp lệ hoặc đã bị thu hồi');
   };
 
-  const newRefreshToken = signRefreshToken({sub: user._id.toString(), tokenType: 'refresh'});
-  const newAccessToken = signAccessToken({sub: user._id.toString(), role: user.role});
-
-  user.refresh_token = hashSha256(newRefreshToken);
-  await user.save();
-  return {accessToken: newAccessToken, refreshToken: newRefreshToken};
+  return issueAuthTokens(user);
 };
 
 export const logout = async (incomingRefreshToken: string | undefined) => {
@@ -117,6 +125,56 @@ export const logout = async (incomingRefreshToken: string | undefined) => {
       await user.save();      
     };
   } catch{};
+};
+
+export const getProfile = async (id: string) => {
+  const profile = await findUserById(id);
+  if (!profile.is_active) {
+    throw new ApiError(403, 'Tài khoản của bạn đã bị khóa');
+  }
+  return safePublicUser(profile);
+};
+
+export const updateProfile = async (id: string, body: Partial<IUser>) =>{
+  const updatedUser = await User.findByIdAndUpdate( id, body, { returnDocument: 'after', runValidators: true } );
+  if (!updatedUser) {
+    throw new ApiError(404, 'Không tìm thấy người dùng này để cập nhật');
+  };
+  return safePublicUser(updatedUser);  
+
+};
+
+export const changePassword = async (id: string, body: { old_password: string; new_password: string; conf_new_password: string }) =>{
+  const { old_password, new_password, conf_new_password } = body;  
+  if (!old_password || !new_password || !conf_new_password) {
+    throw new ApiError(400, 'Vui lòng nhập đầy đủ mật khẩu cũ và mật khẩu mới');
+  };
+  if ( new_password !== conf_new_password) {
+    throw new ApiError(400, 'Mật khẩu xác nhận không khớp');
+  };
+  if (new_password === old_password) {
+    throw new ApiError(400, 'Mật khẩu mới phải khác mật khẩu hiện tại');
+  };
+
+  const user = await findUserById(id);
+  if (!user.is_active) {
+    throw new ApiError(403, 'Tài khoản của bạn đã bị khóa');
+  };
+
+  if (!user.password) {
+    throw new ApiError(400, 'Tài khoản này chưa thiết lập mật khẩu')
+  };
+
+  const is_match = await auth.passCompare(old_password, user.password);
+  if (!is_match) {
+    throw new ApiError(401, 'Mật khẩu cũ không đúng');
+  }
+
+  user.password = await auth.hashPassword(new_password);
+  user.refresh_token = '';
+  await user.save();
+
+  return safePublicUser(user);
 };
 
 // ===============================================================[CMS]====================================================================
@@ -147,7 +205,7 @@ export const findUserById = async (id: string) => {
 };
 
 export const updateUser = async (id: string, userData: Partial<IUser>) => {
-  const updatedUser = await User.findByIdAndUpdate( id, userData, { new: true, runValidators: true } ); // runValidators đảm bảo Mongoose kiểm tra lại rule trong Schema  
+  const updatedUser = await User.findByIdAndUpdate( id, userData, { returnDocument: 'after', runValidators: true } ); // runValidators đảm bảo Mongoose kiểm tralại rule trong Schema  
   if (!updatedUser) {
     throw new ApiError(404, 'Không tìm thấy người dùng này để cập nhật');
   };
@@ -167,5 +225,5 @@ export const deleteUserByID = async (id: string) => {
   ]);
   const userObject = deletedUser.toObject();
   delete (userObject as Partial<typeof userObject>).password;
-  return deletedUser;
+  return userObject;
 };

@@ -51,8 +51,8 @@ export const findMovieById = async (id: string) => {
 };
 
 export const updateMovie = async (id: string, movieData: Partial<IMovie>) => {
-// Dùng findByIdAndUpdate và truyền { new: true } để Mongoose trả về document SAU khi đã update
-  const updatedMovie = await Movie.findByIdAndUpdate( id, movieData, { new: true, runValidators: true } ); // runValidators đảm bảo Mongoose kiểm tra lại rule trong Schema  
+// Dùng findByIdAndUpdate và truyền { returnDocument: 'after'} để Mongoose trả về document SAU khi đã update
+  const updatedMovie = await Movie.findByIdAndUpdate( id, movieData, { returnDocument: 'after', runValidators: true } ); // runValidators đảm bảo Mongoose kiểm tra lại rule trong Schema  
   if (!updatedMovie){
     throw new ApiError(404, 'Không tìm thấy phim này')
   }  

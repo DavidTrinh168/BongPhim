@@ -4,6 +4,7 @@ import internalMovieRouter from './internal.movie.route.js'
 import internalEpisodeRouter from './internal.episode.route.js'
 import authRouter from './auth.route.js';
 import userRouter from './user.route.js';
+import profileRouter from './profile.route.js';
 
 const rootRouter: Router = Router();
 
@@ -13,6 +14,7 @@ const rootRouter: Router = Router();
 // Đường dẫn thực tế sẽ là: /api/v1/public/movies/
 rootRouter.use('/public/movies', publicMovieRouter);
 rootRouter.use('/public/auth', authRouter);
+rootRouter.use('/public/profile', profileRouter);
 
 
 // ==========================================

@@ -76,7 +76,7 @@ export const updateEpisode = async (id: string, episodeData: Partial<IEpisode>) 
   if (episodeData.movieId) {
     await findSeriesById(episodeData.movieId.toString());
   }
-  const updatedEpisode = await Episode.findByIdAndUpdate(id, episodeData, { new: true, runValidators: true });
+  const updatedEpisode = await Episode.findByIdAndUpdate(id, episodeData, { returnDocument: 'after', runValidators: true });
   return updatedEpisode;
 };
 
