@@ -136,7 +136,7 @@ export const getProfile = async (id: string) => {
 };
 
 export const updateProfile = async (id: string, body: Partial<IUser>) =>{
-  const updatedUser = await User.findByIdAndUpdate( id, body, { returndocument: 'after', runValidators: true } );
+  const updatedUser = await User.findByIdAndUpdate( id, body, { returnDocument: 'after', runValidators: true } );
   if (!updatedUser) {
     throw new ApiError(404, 'Không tìm thấy người dùng này để cập nhật');
   };
@@ -205,7 +205,7 @@ export const findUserById = async (id: string) => {
 };
 
 export const updateUser = async (id: string, userData: Partial<IUser>) => {
-  const updatedUser = await User.findByIdAndUpdate( id, userData, { returndocument: 'after', runValidators: true } ); // runValidators đảm bảo Mongoose kiểm tra lại rule trong Schema  
+  const updatedUser = await User.findByIdAndUpdate( id, userData, { returnDocument: 'after', runValidators: true } ); // runValidators đảm bảo Mongoose kiểm tralại rule trong Schema  
   if (!updatedUser) {
     throw new ApiError(404, 'Không tìm thấy người dùng này để cập nhật');
   };
