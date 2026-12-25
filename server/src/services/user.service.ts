@@ -5,6 +5,7 @@ import { ApiError } from '../utils/ApiError.js';
 import * as auth from '../utils/password.utils.js'
 import { signAccessToken, signRefreshToken, verifyRefreshToken, type RefreshTokenPayload } from '../utils/jwt.utils.js';
 import { hashSha256 } from '../utils/helper.utils.js';
+import { uploadBufferToCloudinary } from '../utils/cloudinary.utils.js';
 
 // ========================================================[PUBLIC]=============================================================
 const safePublicUser = (userDoc: IUser) => {
@@ -135,13 +136,28 @@ export const getProfile = async (id: string) => {
   return safePublicUser(profile);
 };
 
-export const updateProfile = async (id: string, body: Partial<IUser>) =>{
-  const updatedUser = await User.findByIdAndUpdate( id, body, { returnDocument: 'after', runValidators: true } );
+export const updateProfile = async (id: string, body: Partial<IUser>, file: Express.Multer.File) =>{
+
+  const payload: Partial<IUser> = { ...body };
+  console.log('batdau: ', payload);
+  
+  if (file) {
+    const uploaded = await uploadBufferToCloudinary(file.buffer, {
+      folder: 'BongPhim/avatars',
+      resourceType: 'image'
+    });
+    console.log(uploaded.secure_url);
+    payload.avatar_url =uploaded.secure_url;
+    console.log('payload sau khi thêm: ', payload);
+  };
+
+  const updatedUser = await User.findByIdAndUpdate( id, payload, { returnDocument: 'after', runValidators: true } );
   if (!updatedUser) {
     throw new ApiError(404, 'Không tìm thấy người dùng này để cập nhật');
   };
+  console.log(updatedUser);
   return safePublicUser(updatedUser);  
-
+  
 };
 
 export const changePassword = async (id: string, body: { old_password: string; new_password: string; conf_new_password: string }) =>{
