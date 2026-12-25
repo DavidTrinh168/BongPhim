@@ -30,7 +30,7 @@ export const updateProfile = async (req: Request, res: Response) => {
             return res.status(401).json({ message: 'Unauthorized' });
         };
 
-        const updatedProfile = await userService.updateProfile(userId, updateBody);
+        const updatedProfile = await userService.updateProfile(userId, updateBody, req.file!);
         res.status(200).json({
             status: 'success',
             message: 'Update profile successfully',
